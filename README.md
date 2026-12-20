@@ -45,7 +45,7 @@ It uses the [Agent Skills](https://agentskills.io/home) format, so it works smoo
 - **Visual Intelligence** - `IntentValueQuery` + `SemanticContentDescriptor`, now on iOS / iPadOS / macOS, `@UnionValue` multi-type results, `semanticContentSearch` "More results", receiving data via system stores (EventKit / Contacts / HealthKit)
 - **Testing** - the new `AppIntentsTesting` framework (out-of-process integration: `IntentDefinitions`, `makeIntent`/`run()`, `entities(matching:)`, `spotlightQuery()`, `viewAnnotations()`, test-only intents), plus direct `perform()` struct tests, mocking `@Dependency`, Swift Testing patterns, what you can / can't unit-test
 - **Verifying Siri AI** - `xcrun sirimetadataanalyzer` (options, exit codes, `SMA` rule ids), and `SiriEvaluations` scenarios (`SiriScenario`, `UserTurn`, `Calls`, `Finds`, `OnScreen`, `Loads`, `SiriResponse`, metrics, reading a failed report)
-- **Anti-patterns** - 50+ catches including `@Model` as `AppEntity`, missing `\(.applicationName)`, `@Query` inside intents, unregistered intents, missing `@Property`, `AppEntity` instead of `TransientAppEntity`, missing `Transferable`, duplicate `perform()` on `URLRepresentableIntent`, mutation / expensive work in `SnippetIntent.perform()`, resolving entities at scale instead of `EntityCollection`, `LongRunningIntent` without progress, plain `nil` checks instead of `valueState`, cross-process write conflicts, `TransientAppEntity` for annotations, over-donating interactions, plus the Siri AI ones (search tools, `.tool` on a primary-domain schema, tools that depend on UI state, generic errors, generable stored entities, broken app skills), and more
+- **Anti-patterns** - 50+ catches including `@Model` as `AppEntity`, missing `\(.applicationName)`, `@Query` inside intents, confusing editor actions with App Shortcuts, missing `@Property`, `AppEntity` instead of `TransientAppEntity`, missing `Transferable`, duplicate `perform()` on `URLRepresentableIntent`, mutation / expensive work in `SnippetIntent.perform()`, resolving entities at scale instead of `EntityCollection`, `LongRunningIntent` without progress, plain `nil` checks instead of `valueState`, cross-process write conflicts, `TransientAppEntity` for annotations, over-donating interactions, plus the Siri AI ones (search tools, `.tool` on a primary-domain schema, tools that depend on UI state, generic errors, generable stored entities, broken app skills), and more
 
 
 ## Installing
@@ -109,12 +109,12 @@ App Intents is a fast-moving framework that has changed significantly across iOS
 - Forgets `\(.applicationName)` in Siri phrases, which fails the `AppShortcutsProvider` macro at build time
 - Creates `ModelContainer` and `ModelContext` inside `perform()` instead of injecting a shared data controller via `@Dependency`
 - Returns the wrong `IntentResult` variant, producing runtime type-check crashes that aren't caught by the compiler
-- Omits `\(.applicationName)` and `shortcutTileColor`, skips `SiriTipView`/`ShortcutsLink`, or never registers the intent in `AppShortcutsProvider`
+- Omits `\(.applicationName)` and `shortcutTileColor`, skips `SiriTipView`/`ShortcutsLink`, or treats `AppShortcutsProvider` as required for every Shortcuts action
 - Reaches for `NSUserActivity` or old `SiriKit` APIs when modern App Intents cover the use case cleanly
 
 This skill:
 
-- **Catches anti-patterns** LLMs default to, like `@Model` entity conformance, bare `String(format:)` dialog, and unregistered intents
+- **Catches anti-patterns** LLMs default to, like `@Model` entity conformance, bare `String(format:)` dialog, and confusing editor actions with App Shortcuts
 - **Provides copy-pasteable patterns** for every intent kind (action, open, snippet, focus, control widget) with correct return types
 - **Covers newer APIs** like `IndexedEntity`, `OpenIntent`, `ShowsSnippetView`, `@AssistantEntity` / `@AssistantIntent` schemas, the 27 releases additions (`LongRunningIntent`, `EntityCollection`, `SyncableEntity`, on-screen awareness, `AppIntentsTesting`), and the 27.3 Siri AI additions (`ToolIntent`, `GenerableEntity`, `CardSnippet`, app skills, `SiriEvaluations`) that postdate every model's training data
 - **Enforces data-flow best practices** like `AppDependencyManager` injection, main-actor-bound data controllers, and `ModelContainer`-only cross-actor transfer

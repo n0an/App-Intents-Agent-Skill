@@ -172,9 +172,7 @@ App Intents have a few concrete caps worth knowing:
 
 - **10 App Shortcuts per app.** The `AppShortcutsProvider.appShortcuts` array is capped at 10. Pick the most habitual actions.
 - **1,000 total trigger phrases.** Includes all parameter expansions. A phrase like `"Open \(\.$folder) in \(.applicationName)"` with a 20-folder list counts as 20 phrases.
-- **First phrase is the primary.** The first entry in `phrases:` becomes the tile label on the Shortcuts home, and the phrase Siri answers with when asked "What can I do with X?"
-
-Plan phrase arrays with the primary-first rule in mind.
+- **First phrase is the primary.** Put the most useful phrase first. Use `shortTitle` and `systemImageName` for the App Shortcut tile.
 
 ## Strings file location
 
@@ -206,7 +204,7 @@ Apple's design guidance shifted at WWDC24: instead of exposing only the one or t
 - Parameter summaries must read as natural sentences for every combination of values.
 - Start with habitual actions; expand coverage later.
 
-The limit on the app-shortcuts array (10) still forces selectivity for the Siri / Action Button / Shortcuts-home surfaces. But the intent catalog itself can be much larger - the uncapped intents still surface in the Shortcuts editor and in downstream compositions.
+An app can expose more than 10 actions in the Shortcuts editor. Only the ready-made App Shortcuts in `AppShortcutsProvider.appShortcuts` count toward the limit of 10.
 
 ## Return-type composition
 

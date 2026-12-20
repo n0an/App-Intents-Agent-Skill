@@ -14,7 +14,7 @@ Review process:
 1. Check intent fundamentals (protocol, `perform()`, return types, dialog) using `references/fundamentals.md`.
 1. Validate parameters and parameter options using `references/parameters.md`.
 1. Validate entity types, display representations, and queries using `references/entities.md`.
-1. Check the `AppShortcutsProvider` registration and discoverability UI using `references/shortcuts-and-siri.md`.
+1. Check action discoverability and any App Shortcuts using `references/shortcuts-and-siri.md`.
 1. Validate `OpenIntent` navigation and snippet view return types using `references/open-and-snippet-intents.md`.
 1. Check dependency injection and the data-controller pattern using `references/dependencies.md`.
 1. Validate Spotlight indexing via `IndexedEntity`, `IndexedEntityQuery`, and attribute sets using `references/spotlight.md`.
@@ -35,7 +35,7 @@ Match the user's goal to the read order. Load only what you need.
 
 ### "Create my first App Intent"
 1. `references/fundamentals.md` - protocol, `perform()`, return types
-2. `references/shortcuts-and-siri.md` - register it so it shows up
+2. `references/shortcuts-and-siri.md` - optionally feature the action as a ready-made App Shortcut
 
 ### "Add a parameter the user picks in Shortcuts"
 1. `references/parameters.md` - `@Parameter`, prompts, disambiguation
@@ -255,8 +255,8 @@ Custom action a person would ask for in one sentence?
 Several tools must be combined, or the request needs app-specific context?
   → an app skill in Skills.skillsbundle, on top of tools that already work alone
 
-Exact phrase from Spotlight / Action button / Shortcuts?
-  → AppShortcut (still needed, but unavailable to Siri once the app has any tool)
+Preset phrase for a ready-made shortcut?
+  → AppShortcut (unavailable to Siri once the app has any tool)
 
 Widget configuration, snippet intent, helper step, needs a specific screen?
   → not a tool
@@ -287,7 +287,7 @@ Internal to the entity, not shown anywhere?
 - Target iOS 16+ / macOS 13+ minimum for App Intents. `IndexedEntity`, `OpenIntent`, focus filters, and control widgets require iOS 16+; `@AssistantEntity` / `@AssistantIntent` schemas require iOS 18.2+; anchored relative date styles and many assistant schemas require iOS 18.4+. The **27 releases** (WWDC 2026, iOS 27 / macOS 27) add `LongRunningIntent`, `EntityCollection`, `SyncableEntity`, `RelevantEntities`, `IndexedEntityQuery`, `OwnershipProvidingEntity`, `allowedExecutionTargets`, the `AppIntentsTesting` framework, and native `Duration`/`PersonNameComponents` parameters; `CancellableIntent` and `IntentValueRepresentation` are iOS 26.4+; `supportedModes` is iOS 26+. Apple's own naming for the WWDC 2026 cohort is "the 27 releases" - use that, not "iOS 19". The **Siri AI Developer Preview (27.3)** adds `ToolIntent` / `@AppIntent(.tool)`, `GenerableEntity` / `@AppEntity(.generable)`, property `description:` / `visibility:`, `SnippetRepresentableEntity` + `CardSnippet`, app skills (`Skills.skillsbundle`), `sirimetadataanalyzer`, and the `SiriEvaluations` framework. Tools and generable entities are unavailable on watchOS and tvOS, work only in development builds and internal TestFlight during the preview, and the API may still change.
 - **Never** make a SwiftData `@Model` class or other reference-type data model conform to `AppEntity`. `AppEntity` requires `Sendable`; `@Model` classes are not sendable. Create a separate `struct` entity that shadows the fields you want to expose.
 - **Never** pass `ModelContext` across actor boundaries. `ModelContext` is not sendable. Pass `ModelContainer` (which is sendable) and create a local context inside the actor that needs one.
-- **Never** expose an intent to Siri/Spotlight only by writing its type, always register it through an `AppShortcutsProvider`. Types not registered there will not appear in Shortcuts, Siri suggestions, or the action button picker. (Tool intents on 27.3 are the exception for Siri AI only: Siri's model discovers `@AppIntent(.tool)` intents from their metadata, with no phrase. They still need an App Shortcut for Spotlight and the Action button.)
+- A discoverable `AppIntent` appears as an action in the Shortcuts editor by default. Use `AppShortcutsProvider` to offer ready-made App Shortcuts with preset phrases and tiles. Siri AI (27.3) selects `@AppIntent(.tool)` intents from their metadata without requiring preset phrases.
 - **Never** write a Siri activation phrase without interpolating `\(.applicationName)`. The App Intents macro rejects phrases without it at compile time, because phrases without the app name would collide with other apps' commands.
 - **Never** reach back into a SwiftUI `@Query` from inside an intent. `@Query` only works inside a `View`. Run a one-shot `FetchDescriptor` through a `ModelContext` instead, or route through a centralized data controller.
 - **Never** instantiate services, data stores, or authentication managers inside `perform()`. Inject them through `@Dependency` and register them once in `App.init()` with `AppDependencyManager.shared.add(dependency:)`.
@@ -304,7 +304,7 @@ Internal to the entity, not shown anywhere?
 - When the entity already has a universal-link URL, conform it to `URLRepresentableEntity` and conform the open intent to `URLRepresentableIntent` - the system routes opens through your existing link handler without a `perform()`.
 - For entities visible onscreen that Siri should be able to understand, combine `.userActivity(_:element:)` on the view with `Transferable` conformance on the entity. Identification alone is not enough; Siri needs exportable content.
 - `SnippetIntent.perform()` is called multiple times per user interaction (initial show, after each button tap, on appearance changes, on `reload()`). Keep it pure: read state, assemble the view, return. Never mutate app state or kick off slow work inside a snippet intent's `perform()`.
-- Respect hard limits: 10 `AppShortcut`s per app, 1000 total trigger phrases (including parameter expansions). The first phrase in each shortcut's array is the primary one - it's shown on the Shortcuts home tile and as Siri's "what can I do with X?" answer.
+- Each app can provide up to 10 App Shortcuts and 1,000 trigger phrases (including parameter expansions). The limit of 10 does not apply to editor actions.
 - Include at least one non-parameterized phrase per App Shortcut so it's discoverable before first launch; parameterized phrases don't appear in Spotlight until the app has run once and populated the parameter cache.
 - Prefer `supportedModes` + `continueInForeground` (iOS 26+) over `ForegroundContinuableIntent` / `needsToContinueInForegroundError` for new code that conditionally foregrounds. The newer form lets one intent declare it may run background or foreground based on runtime state.
 - Snippet views have a 340-point height ceiling; beyond this, scrolling breaks the glance overlay model. Link to the full app for deep content, and keep snippet text larger than system defaults for legibility at reading distance.
