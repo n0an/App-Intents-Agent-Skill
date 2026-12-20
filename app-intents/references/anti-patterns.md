@@ -88,15 +88,15 @@ AppShortcut(
 
 Enforced at compile time via macro. Never hardcode the app's name as a string - `\(.applicationName)` keeps working after a rename.
 
-## Intent defined but never registered
+## Treating every Shortcuts action as an App Shortcut
 
-Writing the `AppIntent` type is step one. Without an `AppShortcutsProvider` listing it, the intent is invisible to Shortcuts, Siri suggestions, the action button picker, and focus filters.
+A discoverable intent already appears in the Shortcuts editor. Reserve the 10 App Shortcut slots for frequent tasks.
 
 ```swift
-// Intent exists but nobody registers it - users will never see it
+// Available as an editor action by default
 struct RefreshFeedIntent: AppIntent { ... }
 
-// The missing piece
+// Optional: offer a ready-made tile and preset phrase
 struct ReaderShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -109,7 +109,7 @@ struct ReaderShortcuts: AppShortcutsProvider {
 }
 ```
 
-There is exactly one `AppShortcutsProvider` per app. Intents meant purely for widgets or internal use don't need to be registered.
+To hide a helper action from the editor, set `static let isDiscoverable = false`. Omitting it from the provider is insufficient.
 
 ## Creating `ModelContainer` / `ModelContext` inside `perform()`
 

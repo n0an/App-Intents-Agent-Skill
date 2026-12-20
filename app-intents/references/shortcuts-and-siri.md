@@ -1,8 +1,10 @@
 # Shortcuts and Siri
 
-Writing an `AppIntent` type is not enough. The system discovers intents through an `AppShortcutsProvider`. Anything not listed there is invisible to Shortcuts, Siri suggestions, the action button picker, and most automation surfaces.
+A discoverable `AppIntent` [appears as an action in the Shortcuts editor by default](https://developer.apple.com/videos/play/wwdc2024/10210/), even without an `AppShortcutsProvider`. People can [combine these actions into custom shortcuts](https://developer.apple.com/videos/play/wwdc2024/10176/).
 
 ## `AppShortcutsProvider`
+
+Use a provider to offer [up to 10 ready-made App Shortcuts](https://developer.apple.com/design/human-interface-guidelines/app-shortcuts) per app. Each wraps an intent with preset phrases and a tile in Shortcuts. The editor can still list more than 10 actions.
 
 ```swift
 import AppIntents
@@ -33,15 +35,15 @@ struct ReaderShortcuts: AppShortcutsProvider {
 }
 ```
 
-Exactly one `AppShortcutsProvider` per app. It's a static declaration and gets scanned at build time.
+Declare all of the app's App Shortcuts in one provider. The system discovers it automatically.
 
 ## App Shortcuts and Siri AI tools (27.3)
 
-App Shortcuts and tool intents are separate mechanisms. An App Shortcut needs an exact phrase and works without Siri AI: in Spotlight, on the Action button, in the Shortcuts app. A tool intent (`@AppIntent(.tool)`) has no phrases; Siri's model picks it from its title and descriptions.
+Siri AI [selects custom tools](https://developer.apple.com/documentation/appintents/bringing-custom-actions-and-content-to-siri) marked with `@AppIntent(.tool)` using intent and parameter titles and descriptions. Tool discovery requires no preset phrases or `AppShortcutsProvider`.
 
-**Adding any tool intent to an app makes that app's App Shortcuts unavailable to Siri.** They keep working everywhere else, so:
+**Adding any tool intent makes the app's App Shortcuts unavailable to Siri.**
 
-- Do not delete the `AppShortcutsProvider`. People still reach it from Spotlight and the Action button, and it is a quick way to run intents in the Simulator.
+- Keep existing App Shortcuts for people who use their tiles in Shortcuts.
 - When adopting tools, check that the tools cover what the App Shortcut phrases let people do by voice before.
 - The same intent can be both a tool and an App Shortcut.
 
@@ -89,7 +91,7 @@ Short, natural forms beat long, formal ones. Think of what a user would actually
 `AppIntent.title` and `AppShortcut.shortTitle` are different and both shown:
 
 - `title` appears in the Shortcuts action list when a user builds a multi-action shortcut (e.g., "Refresh feed").
-- `shortTitle` appears as the action button tile in Shortcuts home, in the app's Shortcut gallery, and in Siri's "what can I do here" sheet.
+- `shortTitle` and `systemImageName` identify the ready-made App Shortcut tile.
 
 Give them different-enough wording during development ("Count Recent Dreams" vs "Recent Dream Count") to see which surface is which; settle on consistent phrasing before shipping.
 
@@ -234,10 +236,6 @@ SiriTipView(intent: RefreshFeedIntent(), isVisible: $showTip)
 
 When `isVisible` is bound, the tip has an 'x' to dismiss it - persist the dismissal through `@AppStorage` so it doesn't re-appear. The displayed phrase is read from the intent's registered `AppShortcut` phrases.
 
-### "What can I do here?"
-
-On a real device, saying "what can I do here?" to Siri asks the OS to scan the current app's registered intents and show them. This works automatically once your `AppShortcutsProvider` is registered - no extra code needed. It's a powerful discoverability lever for users who already know Siri exists.
-
 ## Presenting intent parameters
 
 `AppShortcut` takes an optional `parameterPresentation` to change how Shortcuts renders parameter pickers for that specific phrase. Use it to pre-fill parameter labels or example values. It's sparsely documented; reach for it only when default rendering is insufficient.
@@ -275,8 +273,6 @@ HomePod speaks the `full` string; screen-capable devices render the `supporting`
 
 Voice-only devices won't launch the app, even if `openAppWhenRun = true`. Intents that *must* open the app to succeed will fail audibly on HomePod - guard against this or document the limitation.
 
-## What NOT to register
+## Keeping helper intents out of the editor
 
-- Do not register intents you only want to use as widget configuration. Widget-configuration intents (`WidgetConfigurationIntent`) are resolved through widget kit, not through `AppShortcutsProvider`.
-- Do not register intents meant solely as building blocks for other intents - keep them internal.
-- If an intent should only run inside your own app code (e.g., from a button), you don't have to register it at all. Registration is the publication step to the rest of the system.
+Omitting an intent from the provider does not hide it from the editor. For a helper used only by a widget or an in-app button, set [`static let isDiscoverable = false`](https://developer.apple.com/documentation/appintents/appintent/isdiscoverable). An App Shortcut requires a discoverable intent.
